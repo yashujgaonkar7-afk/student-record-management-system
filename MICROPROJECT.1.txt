@@ -1,0 +1,147 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+struct Student {
+    char roll[15];
+    char name[40];
+    char course[30];
+    int year;
+    float marks;
+};
+struct User {
+    char username[30];
+    char password[30];
+};
+int login() {
+    struct User u, input;
+    char input_user[30], input_pass[30];
+    printf("Enter Username: ");
+    scanf("%s", input_user);
+    printf("Enter Password: ");
+    scanf("%s", input_pass);
+    FILE *fp = fopen("users.dat", "rb");
+    if(!fp) return 0;
+    while(fread(&u, sizeof(u), 1, fp) == 1) {
+        if(strcmp(u.username, input_user) == 0 && strcmp(u.password, input_pass) == 0) {
+            printf("Login successful!\n");
+            fclose(fp);
+            return 1;
+        }
+    }
+    fclose(fp);
+    return 0;
+}
+void createDefaultUser() {
+    FILE *fp = fopen("users.dat", "rb");
+    if(fp) { fclose(fp); return; }
+    struct User u;
+    strcpy(u.username, "admin");
+    strcpy(u.password, "admin123");
+    fp = fopen("users.dat", "wb");
+    fwrite(&u, sizeof(u), 1, fp);
+    fclose(fp);
+}
+void addStudent() {
+    struct Student s;
+    printf("Enter Roll No: ");
+    scanf("%s", s.roll);
+    printf("Enter Name: ");
+    scanf(" %[^\n]", s.name);
+    printf("Enter Course: ");
+    scanf(" %[^\n]", s.course);
+    printf("Enter Year: ");
+    scanf("%d", &s.year);
+    printf("Enter Marks: ");
+    scanf("%f", &s.marks);
+    FILE *fp = fopen("students.dat", "ab");
+    fwrite(&s, sizeof(s), 1, fp);
+    fclose(fp);
+    printf("Record Added!\n");
+}
+void displayAll() {
+    struct Student s;
+    FILE *fp = fopen("students.dat", "rb");
+    if(!fp) { printf("No Record Found!\n"); return; }
+    printf("%-14s %-20s %-15s %-5s %-6s\n", "Roll", "Name", "Course", "Year", "Marks");
+    while(fread(&s, sizeof(s), 1, fp) == 1) {
+        printf("%-14s %-20s %-15s %-5d %-6.1f\n", s.roll, s.name, s.course, s.year, s.marks);
+    }
+    fclose(fp);
+}
+void searchStudent() {
+    struct Student s;
+    char roll[15], found = 0;
+    printf("Enter Roll No to Search: ");
+    scanf("%s", roll);
+    FILE *fp = fopen("students.dat", "rb");
+    while(fread(&s, sizeof(s), 1, fp) == 1) {
+        if(strcmp(s.roll, roll) == 0) {
+            printf("Found: %s %s %s Year:%d Marks:%.1f\n", s.roll, s.name, s.course, s.year, s.marks);
+            found = 1;
+        }
+    }
+    if(!found) printf("Not Found!\n");
+    fclose(fp);
+}
+void updateStudent() {
+    struct Student s;
+    char roll[15], found = 0;
+    printf("Enter Roll No to Update: ");
+    scanf("%s", roll);
+    FILE *fp = fopen("students.dat", "rb+");
+    while(fread(&s, sizeof(s), 1, fp) == 1) {
+        if(strcmp(s.roll, roll) == 0) {
+            printf("Enter New Marks: ");
+            scanf("%f", &s.marks);
+            fseek(fp, -(long)sizeof(s), SEEK_CUR);
+            fwrite(&s, sizeof(s), 1, fp);
+            found = 1;
+            printf("Updated!\n");
+        }
+    }
+    if(!found) printf("Not Found!\n");
+    fclose(fp);
+}
+void deleteStudent() {
+    struct Student s;
+    char roll[15], found = 0;
+    printf("Enter Roll No to Delete: ");
+    scanf("%s", roll);
+    FILE *fp = fopen("students.dat", "rb");
+    FILE *temp = fopen("temp.dat", "wb");
+    while(fread(&s, sizeof(s), 1, fp) == 1) {
+        if(strcmp(s.roll, roll) != 0) {
+            fwrite(&s, sizeof(s), 1, temp);
+        } else {
+            found = 1;
+        }
+    }
+    fclose(fp);
+    fclose(temp);
+    remove("students.dat");
+    rename("temp.dat", "students.dat");
+    if(found) printf("Deleted!\n"); else printf("Not Found!\n");
+}
+
+int main() {
+    createDefaultUser();
+    if(!login()) {
+        printf("Wrong Username or Password!\n");
+        return 0;
+    }
+    int choice;
+    while(1) {
+        printf("\n--- Student Record Management System ---\n1. Add Student\n2. Display All\n3. Search Student\n4. Update Student\n5. Delete Student\n6. Exit\nEnter Choice: ");
+        scanf("%d", &choice);
+        switch(choice) {
+            case 1: addStudent(); break;
+            case 2: displayAll(); break;
+            case 3: searchStudent(); break;
+            case 4: updateStudent(); break;
+            case 5: deleteStudent(); break;
+            case 6: printf("Exit!\n"); return 0;
+            default: printf("Invalid Choice!\n");
+        }
+    }
+    return 0;
+}
